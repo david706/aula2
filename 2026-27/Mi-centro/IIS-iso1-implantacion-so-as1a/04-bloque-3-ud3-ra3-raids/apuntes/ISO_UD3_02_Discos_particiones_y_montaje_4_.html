@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISO · UD3 · 02 · Sistemas de archivos y configuración</title>
+<style>
+  :root{
+    --ink:#1d2433; --muted:#5b6478; --line:#d6dbe4; --bg:#f6f7f9; --card:#fff;
+    --acc:#1f5fa8; --acc-soft:#e8f0fa; --ok:#2e7d4f; --warn:#a86a12; --code:#0f1722;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:var(--card);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header .wrap{padding:22px 20px 18px}
+  .kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  h1{font-size:26px;margin:4px 0 6px;line-height:1.2}
+  h2{font-size:20px;margin:0 0 4px}
+  h3{font-size:16px;margin:22px 0 8px}
+  .sub{color:var(--muted);margin:0}
+  .id{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px}
+  .id label{font-size:12px;color:var(--muted);display:block}
+  .id input{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  .toolbar{position:sticky;top:0;z-index:5;background:rgba(246,247,249,.95);backdrop-filter:blur(4px);border-bottom:1px solid var(--line)}
+  .toolbar .wrap{display:flex;gap:10px;align-items:center;padding:10px 20px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:var(--acc)}
+  .status{font-size:13px;color:var(--muted);margin-left:auto}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin:22px 0}
+  .meta{font-size:13px;color:var(--muted);margin-bottom:14px}
+  .steps{margin:10px 0 0;padding-left:20px}
+  .steps li{margin:6px 0}
+  code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:13.5px;background:#eef1f5;padding:1px 5px;border-radius:4px}
+  .cmd{display:flex;align-items:center;gap:8px;margin:16px 0 6px;flex-wrap:wrap}
+  .cmd .where{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:4px;background:var(--acc-soft);color:var(--acc)}
+  .cmd .where.win{background:#eaf4ee;color:var(--ok)}
+  .cmd code{background:var(--code);color:#e6edf3;padding:4px 9px}
+  .out{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-word;
+       min-height:70px;border:1px dashed #b8c0cc;border-radius:6px;padding:10px;background:#fbfcfd;outline:none}
+  .out:focus,.cell:focus,.ans:focus{border-color:var(--acc);background:#fff;box-shadow:0 0 0 3px var(--acc-soft)}
+  .out:empty:before,.ans:empty:before,.cell:empty:before{content:attr(data-ph);color:#9aa3b2}
+  .ans{min-height:58px;border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#fbfcfd;outline:none;white-space:pre-wrap}
+  .q{margin:16px 0 6px;font-weight:600}
+  .hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+  .note{border-left:3px solid var(--warn);background:#fdf6ea;padding:8px 12px;border-radius:0 6px 6px 0;font-size:13.5px;margin:12px 0}
+  .tablewrap{overflow-x:auto;margin-top:10px}
+  table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+  th,td{border:1px solid var(--line);vertical-align:top;text-align:left}
+  thead th{background:var(--acc-soft);color:var(--ink);padding:8px;font-size:13px}
+  tbody th{background:#f3f5f8;padding:8px;width:150px;font-weight:600}
+  td{padding:0}
+  .cell{min-height:52px;padding:7px 8px;outline:none;white-space:pre-wrap}
+  .cell:empty:before{font-size:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:720px){.grid2{grid-template-columns:1fr}}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 40px}
+
+  .navl{font-size:14px;color:var(--acc);text-decoration:none;margin-right:6px}
+  .navl:hover{text-decoration:underline}
+  html{scroll-padding-top:60px}
+  /* ---- Teoría ---- */
+  section.teoria{background:#fff;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:22px 24px;margin:22px 0}
+  section.teoria h2{display:flex;align-items:center;gap:10px}
+  section.teoria h2 .tag{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--acc-soft);color:var(--acc);padding:2px 8px;border-radius:4px}
+  section.teoria p{margin:8px 0}
+  section.teoria ul{margin:6px 0 10px;padding-left:20px}
+  section.teoria li{margin:4px 0}
+  .flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:14px 0}
+  .flow .box{flex:1 1 150px;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fafbfd;font-size:13.5px}
+  .flow .box b{display:block;color:var(--acc);margin-bottom:3px}
+  .flow .arr{align-self:center;color:var(--muted);font-size:18px}
+  .tt{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0;min-width:0}
+  .tt th,.tt td{border:1px solid var(--line);padding:6px 9px;vertical-align:top}
+  .tt thead th{background:var(--acc-soft)}
+  .tt td:first-child{white-space:nowrap}
+  .tt td code{font-size:12.5px}
+  pre.ex{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:12.5px;background:var(--code);color:#e6edf3;padding:10px 12px;border-radius:8px;overflow-x:auto;margin:8px 0}
+  pre.ex .c{color:#8b98a9}
+  .fs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0}
+  .fs div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+  .fs div b{color:var(--acc)}
+  .key{background:var(--acc-soft);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+  .tree{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.5;background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto}
+
+  @media print{
+    @page{size:A4;margin:14mm 12mm}
+    body{background:#fff;font-size:11pt}
+    .toolbar,.noprint{display:none!important}
+    section.card{border:none;padding:0;margin:0 0 14px;page-break-inside:auto}
+    .out,.ans,.cell{border-color:#999;background:#fff}
+    .out:empty:before,.ans:empty:before,.cell:empty:before{content:"(sin completar)";color:#b00}
+    .out{font-size:9pt}
+    table{min-width:0;font-size:9.5pt}
+    tr{page-break-inside:avoid}
+    h2{page-break-after:avoid}
+    .cmd code{background:#eee;color:#000;border:1px solid #bbb}
+    .id input{border:none;border-bottom:1px solid #999;border-radius:0}
+    .pb{page-break-before:always}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="kicker">ISO · 0369 · 1.º ASIR · UD3</div>
+    <h1>Sistemas de archivos y archivos de configuración en Linux y Windows</h1>
+    <p class="sub">Ferretería Aragón · VirtualBox: <code>srv-ubuntu</code>, <code>pc-ubuntu</code>, <code>srv-win</code>, <code>pc-win</code> · red interna «ferreteria» + NAT</p>
+    <div class="id">
+      <div><label for="f-ape">Apellidos</label><input id="f-ape" data-save></div>
+      <div><label for="f-nom">Nombre</label><input id="f-nom" data-save></div>
+      <div><label for="f-gru">Grupo</label><input id="f-gru" data-save></div>
+      <div><label for="f-fec">Fecha</label><input id="f-fec" data-save></div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar noprint">
+  <div class="wrap">
+    <a href="#teoria1" class="navl">Teoría 1</a><a href="#act1" class="navl">Actividad 1</a><a href="#teoria2" class="navl">Teoría 2</a><a href="#act2" class="navl">Actividad 2</a>
+    <button id="btn-pdf">Generar PDF de entrega</button>
+    <button class="ghost" id="btn-clear">Borrar todo</button>
+    <span class="status" id="status">Lo que escribes se guarda en este navegador.</span>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section class="card">
+  <h2>Qué tienes que entregar</h2>
+  <p>Un PDF generado desde esta página (botón <b>Generar PDF de entrega</b> → «Guardar como PDF») con:</p>
+  <ol class="steps">
+    <li>Las salidas reales de los comandos, copiadas de <b>tus</b> máquinas virtuales.</li>
+    <li>La tabla comparativa de sistemas de archivos (Actividad 1) y sus justificaciones.</li>
+    <li>La tabla de estructura de directorios y archivos de configuración (Actividad 2).</li>
+  </ol>
+  <p class="hint">Pega el texto de la terminal (no capturas de imagen). En la consola de VirtualBox no se puede copiar: entra por <code>ssh</code> desde el anfitrión o desde <code>pc-ubuntu</code>, y por RDP (<code>mstsc</code>) a <code>srv-win</code>.</p>
+</section>
+
+<section class="card">
+  <h2>Para empezar · lo que ya sabes</h2>
+  <div class="meta">Ya has trabajado con ext4 en Ubuntu y NTFS en Windows (UD1 y UD2).</div>
+  <p class="q">¿Qué diferencias conoces entre ext4 y NTFS? Escribe al menos dos.</p>
+  <div class="ans" contenteditable="true" data-save id="ini-dif" data-ph="Por ejemplo: en qué sistema se usa cada uno, cómo gestiona los permisos..."></div>
+</section>
+
+<section class="teoria noprint" id="teoria1">
+  <h2><span class="tag">Teoría</span> Discos, particiones, sistemas de archivos y montaje</h2>
+
+  <h3>1. Del disco al archivo</h3>
+  <p>Entre el disco y los archivos que guardas hay varias capas. Las dos primeras (tabla de particiones y particiones) ya las conoces de la instalación (UD1).</p>
+  <div class="flow">
+    <div class="box"><b>Disco</b>Dispositivo físico o virtual. Linux: <code>/dev/sda</code>, <code>/dev/nvme0n1</code>. Windows: «Disco 0».</div>
+    <div class="arr">→</div>
+    <div class="box"><b>Tabla de particiones</b>MBR (BIOS, ≈2 TiB, 4 primarias) o GPT (UEFI, &gt;2 TiB, hasta 128).</div>
+    <div class="arr">→</div>
+    <div class="box"><b>Partición</b>Trozo del disco. Linux: <code>/dev/sda1</code>, <code>/dev/sda2</code>… Windows: «Partición 1».</div>
+    <div class="arr">→</div>
+    <div class="box"><b>Sistema de archivos</b>Se crea al <i>formatear</i> la partición: <code>mkfs.ext4</code> en Linux, <code>format</code> en Windows.</div>
+    <div class="arr">→</div>
+    <div class="box"><b>Montaje</b>Se hace accesible: en una carpeta (Linux) o con una letra (Windows).</div>
+  </div>
+  <p>Una partición sin formatear no sirve para guardar archivos: el sistema no sabe dónde empieza ni acaba cada uno. El <b>sistema de archivos</b> es precisamente esa organización: cómo se reparten los bloques del disco, dónde se apunta qué bloques ocupa cada archivo y dónde se guardan sus datos de control.</p>
+
+  <h3>2. Qué guarda un sistema de archivos: datos y metadatos</h3>
+  <p>De cada archivo se guardan dos cosas:</p>
+  <ul>
+    <li><b>Datos:</b> el contenido (el texto, la imagen, el programa).</li>
+    <li><b>Metadatos:</b> la información <i>sobre</i> el archivo: tamaño, propietario, permisos, fechas (creación, modificación, acceso), tipo y en qué bloques del disco está el contenido.</li>
+  </ul>
+  <p>El disco se divide en <b>bloques</b> (Linux) o <b>clústeres</b> (Windows), normalmente de 4 KiB. Es la unidad mínima: un archivo de 1 byte ocupa un bloque entero.</p>
+
+  <div class="fs">
+    <div><b>ext4 · inodos</b><br>Cada archivo tiene un <b>inodo</b>: una ficha numerada con sus metadatos y los bloques que ocupa. ¡El nombre no está en el inodo! Está en el directorio, que es una lista «nombre → número de inodo». Al formatear se crea un número fijo de inodos: puede haber espacio libre y no poder crear archivos. El <b>superbloque</b> describe el sistema de archivos entero (tamaño, bloques libres…).</div>
+    <div><b>NTFS · MFT</b><br>Todo gira en torno a la <b>MFT</b> (<i>Master File Table</i>): una tabla con un registro por cada archivo y carpeta, con sus atributos (nombre, fechas, permisos ACL, datos). En NTFS todo es un archivo, incluso sus estructuras internas: <code>$MFT</code>, <code>$LogFile</code> (el diario), <code>$Bitmap</code> (clústeres libres).</div>
+    <div><b>FAT · tabla de asignación</b><br>La <b>FAT</b> (<i>File Allocation Table</i>) es una lista que encadena los clústeres de cada archivo: «el archivo sigue en el clúster 812, luego en el 813…». Es muy simple, y por eso todo el mundo la entiende, pero no guarda propietario ni permisos. El tamaño de cada archivo se apunta en un campo de 32 bits: de ahí el límite de <b>4 GiB por archivo</b> de FAT32.</div>
+  </div>
+  <pre class="ex"><span class="c"># Ver los metadatos de un archivo y su número de inodo</span>
+stat /etc/hosts
+ls -i /etc/hosts
+<span class="c"># Inodos usados y libres de cada sistema de archivos</span>
+df -i</pre>
+
+  <h3>3. Journaling (diario)</h3>
+  <p>Escribir un archivo implica varios cambios: los datos, el inodo o registro MFT, el mapa de bloques libres… Si se va la luz a mitad, el sistema de archivos queda <b>inconsistente</b>. Un sistema con <b>journaling</b> anota primero en un diario lo que va a hacer y después lo hace. Al reiniciar tras un corte, lee el diario y termina o deshace las operaciones pendientes en segundos, en lugar de revisar el disco entero.</p>
+  <ul>
+    <li>Con diario: ext4, XFS, NTFS.</li>
+    <li>Sin diario: FAT32, exFAT. Por eso un pendrive que se quita «a lo bruto» se puede corromper.</li>
+    <li>Herramientas de reparación: <code>fsck</code> (Linux) y <code>chkdsk</code> (Windows).</li>
+  </ul>
+
+  <h3>4. Los sistemas de archivos que vamos a comparar</h3>
+  <div class="fs">
+    <div><b>ext4</b> (<i>fourth extended filesystem</i>). El de Linux por defecto en Ubuntu y Debian desde 2008. Con diario, permisos de propietario/grupo/otros y ACL POSIX. Muy estable. Se puede ampliar y también reducir. Windows y macOS no lo leen sin programas añadidos.</div>
+    <div><b>XFS</b>. Creado por SGI para estaciones de alto rendimiento; es el sistema por defecto en Red Hat, Rocky y Alma. Pensado para archivos muy grandes y mucha escritura en paralelo. Con diario y permisos como ext4. Se puede ampliar en caliente, pero <b>no se puede reducir</b>.</div>
+    <div><b>NTFS</b> (<i>New Technology File System</i>). El de Windows desde Windows NT. Con diario, permisos ACL (Control total, Modificar, Leer…), herencia, cuotas, compresión, cifrado EFS e instantáneas (VSS). Linux lo lee y escribe con el controlador <code>ntfs3</code>; macOS solo lo lee.</div>
+    <div><b>FAT32</b>. Versión de 32 bits del antiguo FAT de MS-DOS. Sin diario ni permisos. Lo entiende cualquier dispositivo: ordenadores, televisores, coches, cámaras, impresoras… Límite de 4 GiB por archivo. Es el formato obligatorio de la partición <b>ESP</b> de UEFI.</div>
+    <div><b>exFAT</b> (<i>extended FAT</i>). Sucesor de FAT32 para memorias flash grandes: elimina el límite de 4 GiB y admite volúmenes enormes. Sigue sin diario ni permisos. Estándar en tarjetas SDXC. Funciona en Windows, macOS y Linux (desde el kernel 5.4).</div>
+  </div>
+  <div class="key"><b>Unidades:</b> 1 KiB = 1024 bytes · 1 MiB = 1024 KiB · 1 GiB = 1024 MiB · 1 TiB = 1024 GiB · 1 PiB = 1024 TiB · 1 EiB = 1024 PiB. Los fabricantes de discos usan GB (1000³ bytes): por eso un disco de «500 GB» aparece en el sistema como unos 465 GiB.</div>
+
+  <h3>5. Montaje</h3>
+  <p><b>Linux</b> tiene un único árbol de directorios que empieza en <code>/</code>. Cada sistema de archivos se «engancha» en una carpeta de ese árbol: su <b>punto de montaje</b>. La raíz va en <code>/</code>, la ESP en <code>/boot/efi</code>, un pendrive en <code>/media/usuario/NOMBRE</code>, un disco de datos en <code>/datos</code>…</p>
+  <pre class="ex"><span class="c"># Montar y desmontar a mano</span>
+sudo mkdir /mnt/usb
+sudo mount /dev/sdb1 /mnt/usb
+sudo umount /mnt/usb
+<span class="c"># Lo que se monta al arrancar está en /etc/fstab, una línea por sistema de archivos:</span>
+<span class="c"># QUÉ (UUID)                                  DÓNDE      TIPO   OPCIONES  dump  orden fsck</span>
+UUID=3f6c1d2e-8a4b-4c1e-9f0a-1b2c3d4e5f60     /datos     ext4   defaults  0     2
+<span class="c"># El UUID de cada partición se ve con blkid o lsblk -f</span></pre>
+  <p><b>Windows</b> asigna una <b>letra de unidad</b> a cada volumen (<code>C:</code>, <code>D:</code>…): cada letra es la raíz de su propio árbol. También puede montar un volumen dentro de una carpeta NTFS vacía, pero es poco habitual. Se gestiona en <i>Administración de discos</i> (<code>diskmgmt.msc</code>) o con <code>diskpart</code>.</p>
+
+  <h3>6. Comandos para consultar sistemas de archivos</h3>
+  <table class="tt">
+    <thead><tr><th>Comando</th><th>Qué muestra</th></tr></thead>
+    <tbody>
+      <tr><td><code>df -h</code> · <code>df -hT</code></td><td>Sistemas de archivos montados: tamaño, usado, libre y punto de montaje (<code>-T</code> añade el tipo). No muestra la swap ni lo que no está montado.</td></tr>
+      <tr><td><code>lsblk</code> · <code>lsblk -f</code></td><td>Árbol de discos y particiones (aunque no estén montados). Con <code>-f</code>, tipo de sistema de archivos, etiqueta y UUID.</td></tr>
+      <tr><td><code>sudo blkid</code></td><td>UUID y tipo de cada partición (para <code>/etc/fstab</code>).</td></tr>
+      <tr><td><code>findmnt</code> · <code>mount</code></td><td>Qué hay montado, dónde y con qué opciones.</td></tr>
+      <tr><td><code>swapon --show</code></td><td>Swap activa (partición o archivo <code>/swap.img</code>).</td></tr>
+      <tr><td><code>fsutil fsinfo drives</code></td><td>Windows (CMD como administrador): letras de unidad existentes.</td></tr>
+      <tr><td><code>fsutil fsinfo volumeinfo C:</code></td><td>Sistema de archivos del volumen y qué características admite (ACL, cuotas, cifrado, compresión…).</td></tr>
+      <tr><td><code>fsutil fsinfo ntfsinfo C:</code></td><td>Datos internos de NTFS: tamaño de clúster, tamaño de la MFT…</td></tr>
+      <tr><td><code>Get-Volume</code></td><td>PowerShell: volúmenes, letra, tipo de sistema de archivos y espacio.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card" id="act1">
+  <h2>Actividad 1 · Comparación de sistemas de archivos</h2>
+  <div class="meta">srv-ubuntu (SSH) y srv-win (RDP)</div>
+
+  <h3>1.1 · Ubuntu Server (srv-ubuntu)</h3>
+  <div class="cmd"><span class="where">srv-ubuntu</span><code>df -h</code></div>
+  <div class="out" contenteditable="true" data-save id="o-df" data-ph="Pega aquí la salida de df -h"></div>
+  <p class="hint">Si quieres ver también el tipo de cada sistema de archivos: <code>df -hT</code>.</p>
+
+  <div class="cmd"><span class="where">srv-ubuntu</span><code>lsblk</code> <span class="hint">y después</span> <code>lsblk -f</code></div>
+  <div class="out" contenteditable="true" data-save id="o-lsblk" data-ph="Pega aquí la salida de lsblk y lsblk -f"></div>
+
+  <p class="q">Con lo que has visto: ¿qué sistema de archivos tiene la raíz <code>/</code>? ¿Y <code>/boot/efi</code>? ¿Hay swap? ¿En qué disco y partición está cada uno?</p>
+  <div class="ans" contenteditable="true" data-save id="a-ubu" data-ph="/ → ...   /boot/efi → ...   swap → ..."></div>
+
+  <h3>1.2 · Windows Server (srv-win)</h3>
+  <div class="note">Abre <b>CMD como administrador</b>: <code>fsutil</code> pide permisos elevados.</div>
+  <div class="cmd"><span class="where win">srv-win</span><code>fsutil fsinfo drives</code></div>
+  <div class="out" contenteditable="true" data-save id="o-drives" data-ph="Pega aquí la salida de fsutil fsinfo drives"></div>
+
+  <div class="cmd"><span class="where win">srv-win</span><code>fsutil fsinfo volumeinfo C:</code></div>
+  <div class="out" contenteditable="true" data-save id="o-volinfo" data-ph="Pega aquí la salida de fsutil fsinfo volumeinfo C:"></div>
+
+  <p class="q">Busca en la salida anterior tres características de NTFS que ext4 no tiene igual o que Linux gestiona de otra forma (ACL, cuotas, cifrado, compresión, diario USN…).</p>
+  <div class="ans" contenteditable="true" data-save id="a-win" data-ph="1. ...  2. ...  3. ..."></div>
+
+  <h3 class="pb">1.3 · Tabla comparativa</h3>
+  <p class="hint">Completa cada celda. Puedes usar <code>man mkfs.ext4</code>, <code>man xfs</code>, la ayuda de Windows y los apuntes de UD1/UD2.</p>
+  <div class="tablewrap">
+  <table id="t-fs">
+    <thead><tr><th></th><th>ext4</th><th>XFS</th><th>NTFS</th><th>FAT32</th><th>exFAT</th></tr></thead>
+    <tbody>
+      <tr><th>Sistema donde es nativo</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Uso típico</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Tamaño máx. de archivo</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Tamaño máx. de volumen</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Permisos (tipo)</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Journaling (diario)</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Compatibilidad (Linux / Windows / macOS)</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Ventajas</th><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>Inconvenientes</th><td></td><td></td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="q">¿Por qué en un servidor se prefiere ext4 o XFS? Justifícalo con al menos dos filas de la tabla.</p>
+  <div class="ans" contenteditable="true" data-save id="a-servidor" data-ph="..."></div>
+
+  <p class="q">¿Por qué en un pendrive se usa FAT32 o exFAT? ¿Cuándo elegirías uno u otro?</p>
+  <div class="ans" contenteditable="true" data-save id="a-usb" data-ph="..."></div>
+</section>
+
+<section class="teoria noprint" id="teoria2">
+  <h2><span class="tag">Teoría</span> Estructura de directorios y archivos de configuración</h2>
+
+  <h3>1. Linux: el estándar FHS</h3>
+  <p>Las distribuciones Linux siguen el <b>FHS</b> (<i>Filesystem Hierarchy Standard</i>), que fija para qué sirve cada directorio. Por eso, si sabes moverte por Ubuntu, también te mueves por Debian o Red Hat. Los programas no van en una carpeta propia: el gestor de paquetes reparte sus archivos por tipo (ejecutables, bibliotecas, configuración, documentación).</p>
+  <div class="tree">/
+├── bin, sbin   → ejecutables (hoy enlaces a /usr/bin y /usr/sbin)
+├── boot        → núcleo, initrd y GRUB  ·  /boot/efi = ESP (FAT32)
+├── dev         → dispositivos como archivos: /dev/sda, /dev/sda1, /dev/null
+├── etc         → CONFIGURACIÓN del sistema y de los servicios (texto)
+├── home        → carpetas personales: /home/ana, /home/luis
+├── root        → carpeta personal del administrador
+├── lib         → bibliotecas compartidas y módulos del núcleo
+├── media, mnt  → puntos de montaje: automáticos (USB) · manuales
+├── opt         → software de terceros que se instala «en bloque»
+├── proc, sys   → virtuales: información del núcleo y del hardware en vivo
+├── srv         → datos que sirve el equipo (web, FTP, compartidos)
+├── tmp         → temporales (sticky bit: cada uno borra solo lo suyo)
+├── usr         → programas y bibliotecas instalados: /usr/bin, /usr/lib, /usr/share
+└── var         → datos que cambian: /var/log (registros), /var/cache, /var/lib</div>
+
+  <h3>2. Configuración en Linux: archivos de texto en /etc</h3>
+  <ul>
+    <li>Cada servicio tiene su archivo, o su carpeta, en <code>/etc</code>: <code>/etc/ssh/sshd_config</code>, <code>/etc/netplan/</code>, <code>/etc/default/grub</code>…</li>
+    <li>Son <b>texto plano</b>: se leen con <code>cat</code> o <code>less</code>, se editan con <code>nano</code>, se buscan con <code>grep</code> y se copian antes de tocarlos (<code>sudo cp archivo archivo.bak</code>).</li>
+    <li>Las líneas que empiezan por <code>#</code> son comentarios; muchas opciones vienen comentadas con su valor por defecto.</li>
+    <li>Formatos habituales: <code>clave valor</code> o <code>clave=valor</code> (<code>sshd_config</code>, <code>pwquality.conf</code>), campos separados por <code>:</code> (<code>/etc/passwd</code>), columnas (<code>/etc/fstab</code>, <code>/etc/hosts</code>) o YAML (Netplan).</li>
+    <li>Casi todos son de <code>root</code>: cualquiera puede leerlos, pero para modificarlos hace falta <code>sudo</code>. Algunos, como <code>/etc/shadow</code>, ni siquiera se pueden leer.</li>
+    <li>Después de cambiar la configuración de un servicio, hay que reiniciarlo o recargarlo: <code>sudo systemctl restart ssh</code>.</li>
+    <li>La configuración <b>de cada usuario</b> va en archivos ocultos de su carpeta personal (empiezan por punto): <code>~/.bashrc</code>, <code>~/.profile</code>, <code>~/.config/</code>.</li>
+  </ul>
+
+  <h3>3. Windows: estructura de carpetas</h3>
+  <div class="tree">C:\
+├── Windows              → el sistema operativo
+│   ├── System32         → ejecutables, DLL y controladores del sistema
+│   │   ├── config       → archivos del REGISTRO (SAM, SYSTEM, SOFTWARE…)
+│   │   └── drivers\etc  → hosts
+│   └── Temp             → temporales del sistema
+├── Program Files        → programas de 64 bits
+├── Program Files (x86)  → programas de 32 bits
+├── ProgramData          → datos y configuración de programas comunes a todos (oculta)
+└── Users
+    └── ana              → carpeta personal (Escritorio, Documentos…)
+        └── AppData      → configuración de los programas de ese usuario (oculta)
+            ├── Roaming  → se copia con los perfiles móviles en un dominio
+            └── Local    → se queda en el equipo</div>
+  <p>Cada programa se instala en su propia carpeta dentro de <code>Program Files</code>, con sus ejecutables y bibliotecas juntos.</p>
+
+  <h3>4. Configuración en Windows: el Registro</h3>
+  <p>En las primeras versiones de Windows la configuración estaba en archivos <code>.ini</code> de texto (<code>win.ini</code>, <code>system.ini</code>), con este formato:</p>
+  <pre class="ex">[sección]
+clave=valor</pre>
+  <p>Desde Windows 95/NT casi toda la configuración está en el <b>Registro</b>: una base de datos jerárquica en formato binario. Los <code>.ini</code> se conservan por compatibilidad y algunos programas los siguen usando.</p>
+  <table class="tt">
+    <thead><tr><th>Rama (clave raíz)</th><th>Qué contiene</th></tr></thead>
+    <tbody>
+      <tr><td><code>HKEY_LOCAL_MACHINE</code> (HKLM)</td><td>Configuración del equipo, igual para todos los usuarios: hardware, servicios, programas instalados, seguridad.</td></tr>
+      <tr><td><code>HKEY_CURRENT_USER</code> (HKCU)</td><td>Configuración del usuario que ha iniciado sesión. Se guarda en su <code>NTUSER.DAT</code>.</td></tr>
+      <tr><td><code>HKEY_USERS</code> (HKU)</td><td>Configuración de todos los perfiles cargados.</td></tr>
+      <tr><td><code>HKEY_CLASSES_ROOT</code> (HKCR)</td><td>Asociaciones de archivos (qué programa abre cada extensión).</td></tr>
+      <tr><td><code>HKEY_CURRENT_CONFIG</code> (HKCC)</td><td>Perfil de hardware actual.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Se consulta y edita con <code>regedit</code>, con <code>reg query</code> / <code>reg add</code> en CMD o con PowerShell (<code>Get-ItemProperty HKLM:\...</code>).</li>
+    <li>Normalmente no se toca a mano: se cambia desde Configuración, el Panel de control, las consolas <code>.msc</code> o las directivas de grupo (GPO), que escriben en el Registro por nosotros.</li>
+    <li>Un error en el Registro puede impedir que arranque el sistema: antes de editarlo se exporta la clave o se crea un punto de restauración (o una instantánea si es una VM).</li>
+  </ul>
+
+  <div class="key"><b>Idea clave:</b> Linux = muchos archivos de texto pequeños, uno por servicio, agrupados en <code>/etc</code>. Windows = una gran base de datos (el Registro) más algunas carpetas de datos de programa (<code>ProgramData</code>, <code>AppData</code>). Las dos formas guardan lo mismo: qué hace el sistema al arrancar, cómo está la red, quién puede entrar y cómo se comporta cada programa.</div>
+</section>
+
+<section class="card pb" id="act2">
+  <h2>Actividad 2 · Estructura de directorios y archivos de configuración</h2>
+  <div class="meta">srv-ubuntu y srv-win</div>
+
+  <h3>2.1 · Linux</h3>
+  <div class="cmd"><span class="where">srv-ubuntu</span><code>ls -l /etc</code></div>
+  <div class="out" contenteditable="true" data-save id="o-lsetc" data-ph="Pega aquí la salida (puedes recortarla: las 25–30 primeras líneas bastan)"></div>
+  <p class="hint">Para ver solo el principio: <code>ls -l /etc | head -30</code>. Fíjate en el propietario y los permisos de los archivos.</p>
+
+  <div class="cmd"><span class="where">srv-ubuntu</span><code>find /etc -name "*.conf"</code></div>
+  <div class="out" contenteditable="true" data-save id="o-find" data-ph="Pega aquí la salida (o parte de ella)"></div>
+  <p class="hint">¿Te aparecen mensajes de «Permiso denegado»? Prueba con <code>sudo</code> o descarta los errores con <code>2&gt;/dev/null</code>. ¿Cuántos hay? <code>find /etc -name "*.conf" 2&gt;/dev/null | wc -l</code></p>
+
+  <div class="ans" contenteditable="true" data-save id="a-findn" data-ph="Número de archivos .conf encontrados y comando usado para contarlos"></div>
+
+  <h3>2.2 · Windows (PowerShell)</h3>
+  <div class="cmd"><span class="where win">srv-win</span><code>Get-ChildItem -Path C:\Windows\System32 -Filter *.ini</code></div>
+  <div class="out" contenteditable="true" data-save id="o-gci" data-ph="Pega aquí la salida"></div>
+  <p class="hint">Prueba también en <code>C:\Windows</code>. ¿Salen muchos o pocos archivos? ¿Dónde guarda entonces Windows la mayor parte de su configuración?</p>
+
+  <p class="q">¿Qué diferencias observas en cómo organizan Linux y Windows su configuración?</p>
+  <div class="ans" contenteditable="true" data-save id="a-orgconf" data-ph="Piensa en: dónde está, en qué formato (texto o no), con qué se edita..."></div>
+
+  <h3 class="pb">2.3 · Tabla: directorios típicos en Linux y Windows</h3>
+  <div class="tablewrap">
+  <table id="t-dir">
+    <thead><tr><th>Qué contiene</th><th>Linux (ruta)</th><th>Windows (ruta)</th><th>Observaciones</th></tr></thead>
+    <tbody>
+      <tr><th>Configuración del sistema</th><td></td><td></td><td></td></tr>
+      <tr><th>Programas instalados</th><td></td><td></td><td></td></tr>
+      <tr><th>Carpetas personales de los usuarios</th><td></td><td></td><td></td></tr>
+      <tr><th>Configuración de cada usuario</th><td></td><td></td><td></td></tr>
+      <tr><th>Registros (logs)</th><td></td><td></td><td></td></tr>
+      <tr><th>Archivos temporales</th><td></td><td></td><td></td></tr>
+      <tr><th>Discos y unidades (cómo se accede)</th><td></td><td></td><td></td></tr>
+      <tr><th>Arranque</th><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>2.4 · Archivos de configuración clave</h3>
+  <p class="hint">Escribe al menos cuatro de cada sistema y para qué sirve cada uno.</p>
+  <div class="grid2">
+    <div><p class="q">Linux</p><div class="ans" contenteditable="true" data-save id="a-conf-lin" data-ph="/etc/... → sirve para..."></div></div>
+    <div><p class="q">Windows</p><div class="ans" contenteditable="true" data-save id="a-conf-win" data-ph="C:\... o clave del Registro → sirve para..."></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Cierre</h2>
+  <p class="q">Una ventaja de un sistema de archivos frente a otro:</p>
+  <div class="ans" contenteditable="true" data-save id="c-ventaja" data-ph="..."></div>
+  <p class="q">Un caso real en el que usarías cada uno (ext4, XFS, NTFS, FAT32, exFAT):</p>
+  <div class="ans" contenteditable="true" data-save id="c-casos" data-ph="ext4 → ...&#10;XFS → ...&#10;NTFS → ...&#10;FAT32 → ...&#10;exFAT → ..."></div>
+  <p class="hint">Próxima sesión: estructura de directorios y archivos de configuración en profundidad, editando y gestionando archivos reales.</p>
+</section>
+
+</main>
+<footer>I.E.S. Pablo Serrano · ISO · UD3</footer>
+
+<script>
+(function(){
+  var KEY = 'iso_ud3_02_v1';
+  var data = {};
+  try { data = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ data = {}; }
+
+  // Hacer editables las celdas vacías de las tablas
+  document.querySelectorAll('#t-fs td, #t-dir td').forEach(function(td, i){
+    var t = td.closest('table');
+    var row = td.parentElement.rowIndex, col = td.cellIndex;
+    var div = document.createElement('div');
+    div.className = 'cell';
+    div.contentEditable = 'true';
+    div.setAttribute('data-save','');
+    div.id = t.id + '-' + row + '-' + col;
+    div.setAttribute('data-ph','…');
+    td.appendChild(div);
+  });
+
+  var status = document.getElementById('status');
+  var timer;
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(data)); status.textContent = 'Guardado ' + new Date().toLocaleTimeString(); }
+    catch(e){ status.textContent = 'No se puede guardar en este navegador: genera el PDF antes de cerrar.'; }
+  }
+
+  document.querySelectorAll('[data-save]').forEach(function(el){
+    var isInput = el.tagName === 'INPUT';
+    if (data[el.id] != null) { if (isInput) el.value = data[el.id]; else el.innerText = data[el.id]; }
+    el.addEventListener('input', function(){
+      var v = isInput ? el.value : el.innerText;
+      if (!isInput && v.trim() === '') { el.innerHTML = ''; v = ''; }
+      data[el.id] = v;
+      clearTimeout(timer); timer = setTimeout(save, 400);
+    });
+    if (!isInput) {
+      // pegar siempre como texto plano (salidas de terminal)
+      el.addEventListener('paste', function(ev){
+        ev.preventDefault();
+        var txt = (ev.clipboardData || window.clipboardData).getData('text');
+        document.execCommand('insertText', false, txt);
+      });
+    }
+  });
+
+  document.getElementById('btn-pdf').addEventListener('click', function(){
+    var ape = document.getElementById('f-ape').value.trim();
+    var nom = document.getElementById('f-nom').value.trim();
+    if (ape || nom) document.title = 'ISO_UD3_02_' + (ape + '_' + nom).replace(/\s+/g,'_');
+    window.print();
+  });
+  document.getElementById('btn-clear').addEventListener('click', function(){
+    if (!confirm('¿Seguro que quieres borrar todo lo escrito?')) return;
+    data = {};
+    try { localStorage.removeItem(KEY); } catch(e){}
+    document.querySelectorAll('[data-save]').forEach(function(el){ if (el.tagName==='INPUT') el.value=''; else el.innerHTML=''; });
+    status.textContent = 'Todo borrado.';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Adaptar Odoo sin programar</title>
+
+<style>
+/* Layout: misma identidad SGE. Índice lateral, secciones numeradas, pantallas recreadas con .win y
+   bloques de código XML para la herencia de vistas. */
+:root{
+  --bg:#f6f4ee; --paper:#ffffff; --ink:#1c1a17; --muted:#5f5a52; --line:#dcd7cc;
+  --accent:#6f3c8f; --accent-ink:#ffffff; --soft:#efe7f4; --code:#f1eee6;
+  --ok:#2d7a4f; --warn:#95590e;
+  --fd:"Archivo",system-ui,sans-serif; --fb:"Source Sans 3",system-ui,sans-serif; --fm:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#14131a; --paper:#1d1b24; --ink:#eceaf2; --muted:#a39fae; --line:#332f3d;
+  --accent:#b58ad1; --accent-ink:#1a1020; --soft:#2a2135; --code:#15131b; --ok:#5fbf87; --warn:#e0a24a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#14131a; --paper:#1d1b24; --ink:#eceaf2; --muted:#a39fae; --line:#332f3d;
+  --accent:#b58ad1; --accent-ink:#1a1020; --soft:#2a2135; --code:#15131b; --ok:#5fbf87; --warn:#e0a24a; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:16px;line-height:1.55;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px;padding-block:28px 64px}
+h1,h2,h3,h4{font-family:var(--fd);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(1.8rem,4vw,2.5rem);font-weight:700}
+h2{font-size:1.4rem;font-weight:600;padding-top:18px;border-top:2px solid var(--line);scroll-margin-top:16px}
+h2 .n{font-family:var(--fm);font-size:.8rem;color:var(--accent);margin-right:10px;vertical-align:middle}
+h3{font-size:1.05rem;font-weight:600;margin-top:20px}
+h4{font-size:.78rem;font-family:var(--fm);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:16px}
+p{margin:0;max-width:70ch}
+p+p,ul,ol{margin-top:10px}
+ul,ol{padding-left:22px;max-width:70ch}
+li+li{margin-top:5px}
+.eyebrow{font-family:var(--fm);font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.lead{font-size:1.08rem;color:var(--muted);margin-top:10px;max-width:72ch}
+code{font-family:var(--fm);font-size:.86em;background:var(--soft);padding:1px 6px;border-radius:4px}
+kbd{font-family:var(--fb);font-size:.9em;border:1px solid var(--line);background:var(--paper);padding:1px 7px;border-radius:4px}
+a{color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:.9rem;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;margin-top:36px}
+@media (max-width:860px){.grid{grid-template-columns:1fr;gap:24px}}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;padding-top:18px}
+nav.toc ol{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+nav.toc a{display:block;text-decoration:none;color:var(--muted);font-size:.9rem;padding:5px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover,nav.toc a.on{color:var(--ink);border-left-color:var(--accent)}
+nav.toc .eyebrow{display:block;margin-bottom:8px;padding-left:12px}
+@media (max-width:860px){nav.toc{position:static}nav.toc ol{grid-template-columns:1fr 1fr}}
+main{display:grid;gap:40px;min-width:0}
+section{min-width:0}
+.tw{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--fd);font-weight:600;font-size:.82rem;background:var(--soft)}
+.note{border-left:3px solid var(--accent);background:var(--paper);padding:12px 16px;margin-top:14px;max-width:72ch}
+.note.warn{border-left-color:var(--warn)}
+.note .eyebrow{color:var(--accent);display:block;margin-bottom:4px}
+.note.warn .eyebrow{color:var(--warn)}
+.steps{counter-reset:p;display:grid;gap:10px;margin-top:12px;padding:0;list-style:none;max-width:none}
+.steps li{position:relative;padding:10px 14px 10px 46px;background:var(--paper);border:1px solid var(--line);margin:0;min-width:0}
+.steps li::before{counter-increment:p;content:counter(p);position:absolute;left:14px;top:9px;font-family:var(--fd);font-weight:700;color:var(--accent)}
+.steps li b{font-weight:600}
+.steps li .r{display:block;font-size:.88rem;color:var(--muted);margin-top:3px}
+pre{position:relative;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:12px 0 0;overflow-x:auto;font-family:var(--fm);font-size:.84rem;line-height:1.5}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--muted)}
+.copy{position:absolute;top:8px;right:8px;font:inherit;font-family:var(--fd);font-size:.72rem;border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:3px 8px;border-radius:4px;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.caption{font-size:.88rem;color:var(--muted);margin-top:8px}
+figure.ui{margin:16px 0 0;min-width:0}
+figure.ui .win{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}
+figure.ui .win .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--soft);padding:8px 12px;font-family:var(--fd);font-weight:600;font-size:.84rem;border-bottom:1px solid var(--line)}
+figure.ui .win .bar .chip{font-family:var(--fm);font-size:.72rem;font-weight:400;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 8px;color:var(--muted)}
+figure.ui .win .bar .sp{margin-left:auto;font-family:var(--fm);font-size:.72rem;font-weight:400;color:var(--muted)}
+figure.ui .scroll{overflow-x:auto}
+figure.ui table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:480px;margin:0}
+figure.ui th,figure.ui td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+figure.ui thead th{background:var(--bg);font-family:var(--fd);font-size:.76rem;color:var(--muted);font-weight:600}
+figure.ui figcaption{font-size:.9rem;color:var(--muted);margin-top:10px;max-width:none}
+figure.ui figcaption b{color:var(--ink)}
+figure.ui .tb{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 8px}
+figure.ui .tb span{font-family:var(--fd);font-size:.82rem;color:var(--muted);padding:8px 10px;border-bottom:2px solid transparent}
+figure.ui .tb span.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+figure.ui .flds{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:12px 16px 14px}
+@media (max-width:620px){figure.ui .flds{grid-template-columns:1fr}}
+figure.ui .flds div{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:.85rem}
+figure.ui .flds .k{color:var(--muted)}
+figure.ui .flds .v{font-weight:600;text-align:right}
+figure.ui .flds .full{grid-column:1/-1}
+footer{margin-top:56px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+</style>
+
+<div class="wrap">
+  
+  <h1 style="margin-top:6px">Adaptar Odoo sin programar</h1>
+  <p class="lead">Imagina que en el almacén te preguntan: «¿Qué pedidos son urgentes y por qué muelle salen?». Si cada comercial lo anota en un sitio distinto, cuesta encontrar la respuesta. Vamos a guardar esos dos datos en el pedido y a usarlos para localizar los envíos urgentes, sin escribir Python.</p>
+  <div class="meta">
+    <span>Requisito <b>Implantación terminada y en uso</b></span>
+    <span>Herramienta <b>Modo desarrollador de Odoo 19 Community</b></span>
+    <span>Aviso <b>Studio no existe en Community</b></span>
+  </div>
+
+  <div class="grid">
+  <nav class="toc" aria-label="Índice">
+    <span class="eyebrow">Contenido</span>
+    <ol>
+      <li><a href="#s1">1. Qué se puede adaptar</a></li>
+      <li><a href="#s2">2. Modo desarrollador</a></li>
+      <li><a href="#s3">3. Un campo nuevo</a></li>
+      <li><a href="#s4">4. Sacarlo a la pantalla</a></li>
+      <li><a href="#s5">5. Vistas y filtros propios</a></li>
+      <li><a href="#s6">6. El PDF a tu medida</a></li>
+      <li><a href="#s7">7. Automatizar</a></li>
+      <li><a href="#s8">8. Secuencias</a></li>
+      
+    </ol>
+  </nav>
+
+  <main>
+  <section id="s1">
+    <h2><span class="n">01</span>Qué se puede adaptar y qué no</h2>
+    <p style="margin-top:12px">Antes de cambiar Odoo, pregúntate: «¿Puedo resolverlo con un ajuste que ya existe?». Si la respuesta es sí, usa ese ajuste. Si necesitas guardar un dato que el pedido no tiene, entonces sí tiene sentido añadir un campo. Lee la tabla de arriba abajo y quédate con la primera opción que resuelva tu caso.</p>
+    <div class="tw"><table>
+      <tr><th>Nivel</th><th>Qué permite</th><th>Riesgo al actualizar</th><th>Quién lo hace</th></tr>
+      <tr><td>1 · Configurar</td><td>Ajustes, listas de precios, etapas, impuestos, plantillas de correo.</td><td>Ninguno</td><td>El responsable del área</td></tr>
+      <tr><td>2 · Personalizar la vista</td><td>Filtros guardados, vistas favoritas, columnas opcionales, cuadros de mando.</td><td>Ninguno</td><td>Cualquier usuario</td></tr>
+      <tr><td>3 · Añadir campos y heredar vistas</td><td>Campos propios <code>x_</code>, mostrarlos donde quieras, informes heredados, automatizaciones. <strong>Esta unidad.</strong></td><td>Bajo, si respetas las reglas</td><td>El informático de la empresa</td></tr>
+      <tr><td>4 · Módulo propio en Python</td><td>Modelos nuevos, lógica, controladores web, integraciones.</td><td>Medio: hay que revisarlo en cada versión</td><td>Desarrollador.</td></tr>
+      <tr><td>5 · Tocar el código de Odoo</td><td>Nada que no se pueda hacer en el nivel 4.</td><td>Alto: la próxima actualización lo borra</td><td>Nadie. Nunca.</td></tr>
+    </table></div>
+    <div class="note warn"><span class="eyebrow">Studio no está en Community</span>En los vídeos y en la documentación oficial verás <em>Odoo Studio</em>, una herramienta que hace todo esto con el ratón. Es de la versión Enterprise: el módulo <code>web_studio</code> no existe en el código de Community, así que no aparecerá por mucho que lo busques en Aplicaciones. Lo que verás aquí es cómo se hace lo mismo con el modo desarrollador, que es gratis y además enseña qué hay debajo. Las reglas de automatización, en cambio, sí están en Community: el módulo se llama <code>base_automation</code>.</div>
+  </section>
+
+  <section id="s2">
+    <h2><span class="n">02</span>El modo desarrollador</h2>
+    <p style="margin-top:12px">Es el interruptor que abre el menú <em>Técnico</em> y las herramientas de inspección. Tres formas de activarlo:</p>
+    <ol class="steps">
+      <li><b>Desde Ajustes.</b> <kbd>Ajustes</kbd>, baja hasta <em>Herramientas de desarrollador</em> y pulsa <em>Activar el modo de desarrollador</em>. <span class="r">Al activarse aparece el icono del insecto en la barra superior y una sección <em>Técnico</em> nueva dentro de Ajustes.</span></li>
+      <li><b>Por la URL.</b> Añade <code>?debug=1</code> al final: <code>http://localhost:8069/odoo?debug=1</code>. Para desactivarlo, <code>?debug=0</code>. <span class="r">Es lo más rápido cuando ya estás dentro de una pantalla.</span></li>
+      <li><b>Con el teclado.</b> <kbd>Ctrl</kbd> + <kbd>K</kbd> abre la paleta de comandos; escribe <code>debug</code>. </li>
+    </ol>
+    <h3>Lo que te da el icono del insecto</h3>
+    <p>Pulsándolo sobre cualquier pantalla aparece un menú con las opciones que vas a usar todo el rato:</p>
+    <ul>
+      <li><strong>Ver campos</strong>: la lista de campos del modelo actual, con su nombre técnico.</li>
+      <li><strong>Editar vista: formulario / lista</strong>: abre la definición XML de lo que estás viendo.</li>
+      <li><strong>Ver metadatos</strong>: id del registro, quién lo creó y quién lo modificó por última vez.</li>
+      <li><strong>Editar acción</strong>: la acción de menú que te ha traído aquí, con su dominio y su contexto.</li>
+    </ul>
+    <p style="margin-top:10px">Abre un pedido y deja el ratón sobre <strong>Plazo de pago</strong>. Fíjate en el recuadro de ayuda: <code>payment_term_id</code> es el nombre que usa Odoo para ese campo; <code>sale.order</code> es el modelo al que pertenece.</p>
+    <div class="note warn"><span class="eyebrow">Antes de cambiar nada</span>Comprueba que tienes abierta la copia de prácticas, no la base original. Desde el menú Técnico puedes borrar modelos, campos y vistas: no borres ninguno de los que trae Odoo.</div>
+  </section>
+
+  <section id="s3">
+    <h2><span class="n">03</span>Un campo nuevo</h2>
+    <p style="margin-top:12px">El supuesto: tu empresa necesita marcar qué pedidos son urgentes y apuntar en qué muelle se carga la mercancía. Odoo no trae ninguna de las dos cosas. Se añaden al modelo <code>sale.order</code>.</p>
+    <ol class="steps">
+      <li><b>Ajustes → Técnico → Estructura de la base de datos → Modelos.</b> Busca <code>sale.order</code> y ábrelo. <span class="r">Verás la lista de sus campos: unos 150. Los de Odoo salen como <em>Base</em> y no se tocan.</span></li>
+      <li><b>Pestaña Campos → Añadir línea.</b> Rellena el formulario de la figura. <span class="r">El nombre técnico <strong>tiene que empezar por <code>x_</code></strong>. Es la convención que distingue tus campos de los de Odoo, y el sistema la impone.</span></li>
+      <li><b>Guarda y refresca el navegador</b> (F5). <span class="r">Odoo añade de verdad una columna a la tabla <code>sale_order</code> de PostgreSQL. Compruébalo en pgAdmin: ahí está <code>x_entrega_urgente</code>, al final de la lista de columnas.</span></li>
+    </ol>
+    <figure class="ui">
+      <div class="win">
+        <div class="bar">Campo <span class="chip">sale.order</span><span class="sp">Añadir línea</span></div>
+        <div class="flds">
+          <div><span class="k">Nombre del campo</span><span class="v">x_entrega_urgente</span></div>
+          <div><span class="k">Tipo de campo</span><span class="v">boolean</span></div>
+          <div><span class="k">Etiqueta del campo</span><span class="v">Entrega urgente</span></div>
+          <div><span class="k">Almacenado</span><span class="v">Sí</span></div>
+          <div><span class="k">Modelo</span><span class="v">sale.order</span></div>
+          <div><span class="k">Solo lectura</span><span class="v">No</span></div>
+          <div class="full"><span class="k">Descripción / ayuda</span><span class="v">Marca los pedidos que salen el mismo día</span></div>
+        </div>
+      </div>
+      <figcaption><b>El formulario de un campo nuevo.</b> Con esos seis datos Odoo crea la columna en PostgreSQL y el campo queda disponible para vistas, informes, filtros y automatizaciones. El segundo campo del supuesto, el muelle de carga, sería igual pero de tipo <code>char</code> y con una etiqueta distinta.</figcaption>
+    </figure>
+    <h3>Qué tipo elegir</h3>
+    <div class="tw"><table>
+      <tr><th>Tipo</th><th>Para qué</th><th>Ejemplo en tu empresa</th></tr>
+      <tr><td><code>boolean</code></td><td>Sí o no, una casilla</td><td>Entrega urgente</td></tr>
+      <tr><td><code>char</code></td><td>Texto corto en una línea</td><td>Muelle de carga</td></tr>
+      <tr><td><code>text</code></td><td>Texto largo</td><td>Instrucciones de montaje</td></tr>
+      <tr><td><code>integer</code> · <code>float</code></td><td>Números</td><td>Peso total, número de bultos</td></tr>
+      <tr><td><code>date</code> · <code>datetime</code></td><td>Fechas</td><td>Fecha de revisión pactada</td></tr>
+      <tr><td><code>selection</code></td><td>Lista cerrada de opciones</td><td>Canal: tienda, web, teléfono</td></tr>
+      <tr><td><code>many2one</code></td><td>Enlace a <em>un</em> registro de otro modelo</td><td>Transportista (<code>res.partner</code>)</td></tr>
+      <tr><td><code>many2many</code></td><td>Enlace a <em>varios</em></td><td>Etiquetas del pedido</td></tr>
+    </table></div>
+    <div class="note"><span class="eyebrow">Por qué x_</span>Cuando Odoo se actualiza, repasa todos los campos definidos por los módulos y rehace los que haga falta. Los que empiezan por <code>x_</code> están marcados como <em>manuales</em> y los deja en paz.</div>
+  </section>
+
+  <section id="s4">
+    <h2><span class="n">04</span>Sacarlo a la pantalla</h2>
+    <p style="margin-top:12px">Ya has creado el campo. Abre un pedido: ¿ves la casilla? Todavía no. Una cosa es guardar un dato y otra decidir dónde se muestra. Para colocar la casilla, crea una <strong>vista heredada</strong>: dejas intacto el formulario original y le indicas a Odoo dónde añadir tu campo.</p>
+    <ol class="steps">
+      <li><b>Averigua dónde quieres ponerlo.</b> Abre un pedido, activa el insecto y pasa el ratón por el campo de al lado: te dirá su nombre técnico. Digamos <code>payment_term_id</code>. <span class="r">Ese campo es tu ancla: el sitio del formulario donde vas a enganchar el tuyo.</span></li>
+      <li><b>Ajustes → Técnico → Interfaz de usuario → Vistas → Nuevo.</b> Rellena: nombre libre, Tipo de vista <em>Formulario</em>, Modelo <code>sale.order</code>, y en <em>Vista heredada</em> elige <code>sale.order.form</code>.</li>
+      <li><b>Escribe la arquitectura</b> con un <code>xpath</code>: busca el ancla y coloca el campo después. </li>
+      <li><b>Guarda y refresca.</b> <span class="r">La casilla aparece en el formulario del pedido. Si no aparece, el <code>xpath</code> no encontró el ancla: revisa el nombre del campo.</span></li>
+    </ol>
+<pre><code>&lt;xpath expr="//field[@name='payment_term_id']" position="after"&gt;
+    &lt;field name="x_entrega_urgente"/&gt;
+    &lt;field name="x_muelle_carga"/&gt;
+&lt;/xpath&gt;</code></pre>
+    <h3>Las cuatro posiciones</h3>
+    <div class="tw"><table>
+      <tr><th>position</th><th>Qué hace</th></tr>
+      <tr><td><code>after</code> · <code>before</code></td><td>Coloca tu campo justo detrás o delante del ancla. Es lo normal.</td></tr>
+      <tr><td><code>inside</code></td><td>Lo mete dentro del elemento, al final. Útil para añadir a un grupo o a una pestaña entera.</td></tr>
+      <tr><td><code>attributes</code></td><td>Cambia un atributo del elemento sin moverlo: hacerlo obligatorio, ocultarlo, ponerlo de solo lectura.</td></tr>
+      <tr><td><code>replace</code></td><td>Lo sustituye. Se usa poco: si Odoo cambia ese elemento, tu vista deja de funcionar.</td></tr>
+    </table></div>
+    <p style="margin-top:12px">Un ejemplo de <code>attributes</code>, para que el muelle de carga sea obligatorio solo cuando la entrega es urgente:</p>
+<pre><code>&lt;xpath expr="//field[@name='x_muelle_carga']" position="attributes"&gt;
+    &lt;attribute name="required"&gt;x_entrega_urgente&lt;/attribute&gt;
+&lt;/xpath&gt;</code></pre>
+    <div class="note"><span class="eyebrow">Atajo</span>Desde el icono del insecto, <em>Editar vista: formulario</em> te abre directamente la vista que estás viendo. Sirve para leerla y copiar el <code>xpath</code> correcto, pero <strong>no edites ahí</strong>: esa es la vista de Odoo. Léela, apunta el ancla, y crea tu vista heredada aparte.</div>
+  </section>
+
+  <section id="s5">
+    <h2><span class="n">05</span>Vistas y filtros propios</h2>
+    <p style="margin-top:12px">Ya puedes marcar un pedido como urgente. Ahora abre la lista de pedidos: ¿cómo encontrarías todos los urgentes sin abrirlos uno por uno? Guarda un filtro con esa condición y vuelve a aplicarlo cuando lo necesites.</p>
+    <ol class="steps">
+      <li><b>Filtro guardado.</b> En la lista de pedidos, <em>Añadir filtro personalizado</em> con <code>Entrega urgente</code> = verdadero, y <em>Favoritos → Guardar búsqueda actual</em> como «Urgentes de hoy». Marca <em>Compartir</em>. <span class="r">Aparece en los Favoritos de todos los comerciales.</span></li>
+      <li><b>Columna en la lista.</b> En la vista lista, el icono de la esquina derecha de la cabecera despliega las columnas opcionales. <span class="r">Para que tu campo salga ahí, en la vista heredada de la lista se añade con <code>optional="show"</code>.</span></li>
+      <li><b>Vista por defecto.</b> Guarda el filtro con <em>Usar por defecto</em> y esa será la pantalla con la que se encuentre el usuario al entrar.</li>
+      <li><b>Cuadro de mando.</b> Desde la vista de gráfico o tabla dinámica, <em>Favoritos → Añadir a mi panel</em>. <span class="r">Queda en <kbd>Tableros</kbd> y se actualiza solo.</span></li>
+    </ol>
+<pre><code><span class="c">&lt;!-- vista heredada de sale.order.tree para la columna opcional --&gt;</span>
+&lt;xpath expr="//field[@name='state']" position="before"&gt;
+    &lt;field name="x_entrega_urgente" optional="show"/&gt;
+&lt;/xpath&gt;</code></pre>
+  </section>
+
+  <section id="s6">
+    <h2><span class="n">06</span>El PDF a tu medida</h2>
+    <p style="margin-top:12px">Los informes imprimibles de Odoo son plantillas QWeb, que es XML con algunas etiquetas propias. Se heredan igual que las vistas. El supuesto: que el albarán avise en grande cuando el pedido es urgente.</p>
+    <ol class="steps">
+      <li><b>Localiza la plantilla.</b> <kbd>Ajustes → Técnico → Informes</kbd>, busca «Albarán» y mira su campo <em>Nombre de la plantilla</em>: algo como <code>stock.report_picking</code>. <span class="r">Si es una plantilla envoltorio, localiza primero la plantilla de documento que contiene el elemento que deseas ampliar.</span></li>
+      <li><b>Ajustes → Técnico → Interfaz de usuario → Vistas → Nuevo</b>, tipo <em>QWeb</em>, y en <em>Vista heredada</em> la plantilla que acabas de localizar.</li>
+      <li><b>Escribe el añadido</b> con el mismo <code>xpath</code> de antes.</li>
+      <li><b>Imprime un albarán urgente y otro normal</b> y comprueba que el aviso sale solo en el primero.</li>
+    </ol>
+<pre><code>&lt;xpath expr="//div[@class='page']" position="inside"&gt;
+    &lt;div t-if="o.sale_id.x_entrega_urgente"
+         style="border:2px solid #000; padding:8px; margin-top:12px;"&gt;
+        &lt;strong&gt;ENTREGA URGENTE&lt;/strong&gt; — salida el mismo día.
+        Muelle: &lt;span t-field="o.sale_id.x_muelle_carga"/&gt;
+    &lt;/div&gt;
+&lt;/xpath&gt;</code></pre>
+    <h3>Las tres etiquetas de QWeb que hacen falta</h3>
+    <div class="tw"><table>
+      <tr><th>Etiqueta</th><th>Qué hace</th></tr>
+      <tr><td><code>t-field</code></td><td>Imprime el valor de un campo con su formato: fechas, monedas y decimales ya salen bien.</td></tr>
+      <tr><td><code>t-if</code></td><td>Imprime el bloque solo si la condición se cumple.</td></tr>
+      <tr><td><code>t-foreach</code></td><td>Repite un bloque por cada registro de una lista. Es lo que dibuja las líneas de la factura.</td></tr>
+    </table></div>
+    <div class="note"><span class="eyebrow">La variable o</span>Dentro de un informe, <code>o</code> es el registro que se está imprimiendo: en el albarán, un <code>stock.picking</code>. Por eso para llegar al campo del pedido hay que saltar con <code>o.sale_id.x_entrega_urgente</code>. Si el informe fuera el del pedido, sería <code>o.x_entrega_urgente</code> a secas.</div>
+  </section>
+
+  <section id="s7">
+    <h2><span class="n">07</span>Automatizar lo que alguien hace a mano</h2>
+    <p style="margin-top:12px">Una regla de automatización vigila un modelo y, cuando pasa algo, ejecuta una acción. Es la herramienta que convierte «acuérdate de avisar al jefe» en algo que no se olvida. Necesita el módulo <strong>Reglas de automatización</strong> (<code>base_automation</code>), que se instala desde <kbd>Aplicaciones</kbd> y sí está en Community.</p>
+    <figure class="ui">
+      <div class="win">
+        <div class="bar">Regla de automatización <span class="chip">Nueva</span><span class="sp">Guardar</span></div>
+        <div class="flds">
+          <div class="full"><span class="k">Nombre de la acción</span><span class="v">Avisar al jefe de ventas en pedidos grandes</span></div>
+          <div><span class="k">Modelo</span><span class="v">Pedido de venta</span></div>
+          <div><span class="k">Activo</span><span class="v">Sí</span></div>
+          <div><span class="k">Disparador</span><span class="v">Al actualizar</span></div>
+          <div><span class="k">Campo vigilado</span><span class="v">Estado</span></div>
+          <div class="full"><span class="k">Antes de la actualización, el dominio es</span><span class="v">Estado ≠ Pedido de venta</span></div>
+          <div class="full"><span class="k">Aplicar en</span><span class="v">Estado = Pedido de venta · Total &gt; 3.000,00 €</span></div>
+          <div class="full"><span class="k">Acción a realizar</span><span class="v">Añadir seguidores → Luis Marín (jefe de ventas)</span></div>
+        </div>
+      </div>
+      <figcaption><b>Una regla de automatización.</b> Se lee de arriba abajo como una frase: <em>sobre los pedidos de venta, cuando se actualice el estado, si antes no estaba confirmado y ahora sí y además el total pasa de 3.000 €, añade al jefe de ventas como seguidor.</em> Desde ese momento le llegan al chatter todos los mensajes de ese pedido sin que nadie se acuerde de avisarle.</figcaption>
+    </figure>
+    <h3>Cuándo se dispara</h3>
+    <div class="tw"><table>
+      <tr><th>Disparador</th><th>Momento</th><th>Para qué sirve</th></tr>
+      <tr><td>Al crear</td><td>Al guardar un registro nuevo</td><td>Asignar equipo o responsable automáticamente</td></tr>
+      <tr><td>Al actualizar</td><td>Cuando cambia un campo concreto</td><td>Reaccionar a un cambio de estado o de importe</td></tr>
+      <tr><td>Al crear y al modificar</td><td>Las dos cosas</td><td>Validaciones que deben cumplirse siempre</td></tr>
+      <tr><td>Al eliminar</td><td>Antes de borrar</td><td>Registrar quién borró qué</td></tr>
+      <tr><td>Basado en un campo de fecha</td><td>Un número de días antes o después de una fecha del registro</td><td>Recordatorio de cobro tres días después del vencimiento</td></tr>
+      <tr><td>Al cambiar en la interfaz</td><td>Al tocar el campo en pantalla, antes de guardar</td><td>Rellenar un campo en cuanto se elige otro</td></tr>
+    </table></div>
+    <h3>Qué puede hacer</h3>
+    <ul>
+      <li><strong>Actualizar el registro</strong>: poner un valor en un campo del propio registro.</li>
+      <li><strong>Crear un registro</strong>: una actividad, una tarea de proyecto, otro documento.</li>
+      <li><strong>Enviar un correo</strong> con una plantilla.</li>
+      <li><strong>Añadir seguidores</strong>: quien quieras pasa a recibir lo que se mueva en ese documento.</li>
+      <li><strong>Ejecutar código Python</strong>. Si acabas aquí a menudo, lo que necesitas es un módulo.</li>
+    </ul>
+    <div class="note warn"><span class="eyebrow">Las de fecha no son inmediatas</span>Una regla <em>basada en un campo de fecha</em> no salta en el instante exacto: la ejecuta una acción planificada que Odoo lanza cada cierto tiempo. En clase, si quieres verla funcionar sin esperar, ve a <kbd>Ajustes → Técnico → Automatización → Acciones planificadas</kbd>, busca la de reglas de automatización y pulsa <em>Ejecutar manualmente</em>.</div>
+  </section>
+
+  <section id="s8">
+    <h2><span class="n">08</span>Secuencias: la numeración de los documentos</h2>
+    <p style="margin-top:12px">Los <code>S00014</code> y <code>INV/2026/00005</code> salen de secuencias configurables. Es una adaptación pequeña que casi todas las empresas piden, porque quieren su propio formato.</p>
+    <ol class="steps">
+      <li><b>Ajustes → Técnico → Secuencias e identificadores → Secuencias.</b> Busca la del documento, por ejemplo <em>Sales Order</em>.</li>
+      <li><b>Cambia el prefijo y el tamaño.</b> Con prefijo <code>PV/%(year)s/</code> y tamaño 5, el siguiente pedido será <code>PV/2026/00015</code>. <span class="r">Los códigos entre <code>%()s</code> son la fecha: <code>year</code>, <code>month</code>, <code>day</code>.</span></li>
+      <li><b>Comprueba antes de tocar las facturas.</b> <span class="r">La numeración de facturas tiene requisitos legales: correlativa, sin saltos y sin reutilizar. Cambiar el prefijo a mitad de ejercicio es justo lo que no se debe hacer. Practica con pedidos y albaranes.</span></li>
+    </ol>
+  </section>
+
+  
+  </main>
+  </div>
+
+  
+</div>
+
+
+
+<details><summary>Créditos</summary>Documentación de Odoo 19 · CC BY-SA 4.0.</details></body></html>
